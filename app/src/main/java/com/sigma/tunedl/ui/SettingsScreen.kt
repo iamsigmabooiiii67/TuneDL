@@ -332,7 +332,7 @@ fun SettingsScreen(
             Text(
                 cookiesInfo ?: "No cookies file imported.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { cookiesLauncher.launch(arrayOf("*/*")) }) {
@@ -351,7 +351,7 @@ fun SettingsScreen(
             Text(
                 "Export cookies.txt from your browser (e.g. extension “Get cookies.txt”) while logged in, then import it here. Keep it private.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
