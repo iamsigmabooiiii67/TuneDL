@@ -1,62 +1,78 @@
-# TuneDL
+<p align="center">
+  <img src="docs/banner.png" alt="TuneDL" width="100%">
+</p>
 
-Android music/video downloader powered by real **yt-dlp** running on-device
-(Python via youtubedl-android + bundled ffmpeg). Paste a link or search,
-pick a format, and the file lands in a folder you choose — with thumbnail
-and metadata embedded, plus an integrated player for everything you grab.
+<p align="center">
+  <strong>Music &amp; video downloader powered by yt-dlp — running entirely on your phone.</strong><br>
+  Paste a link or search, pick a format, and the file lands in a folder you choose,
+  with thumbnail embedded, lyrics attached, and a built-in player waiting.
+</p>
+
+<p align="center">
+  <a href="https://github.com/iamsigmabooiiii67/TuneDL/actions/workflows/build.yml"><img src="https://github.com/iamsigmabooiiii67/TuneDL/actions/workflows/build.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/iamsigmabooiiii67/TuneDL/releases/latest"><img src="https://img.shields.io/github/downloads/iamsigmabooiiii67/TuneDL/total?label=downloads" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue" alt="GPLv3"></a>
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/download.jpg" width="300" alt="Download screen"><br><sub>Download screen</sub></td>
+    <td align="center"><img src="docs/screenshots/settings.jpg" width="300" alt="Settings screen"><br><sub>Formats, save location &amp; update settings</sub></td>
+  </tr>
+</table>
+
+## Download
+
+**Easiest:** install the [latest build](https://github.com/iamsigmabooiiii67/TuneDL/releases/tag/latest),
+then let the app update itself from there (Settings → App updates).
+
+Direct APK links (rolling `latest` release):
+
+| Device | APK |
+| --- | --- |
+| Most phones (arm64) | [app-arm64-v8a-release.apk](https://github.com/iamsigmabooiiii67/TuneDL/releases/download/latest/app-arm64-v8a-release.apk) |
+| Older 32-bit phones | [app-armeabi-v7a-release.apk](https://github.com/iamsigmabooiiii67/TuneDL/releases/download/latest/app-armeabi-v7a-release.apk) |
+| Emulators / x86_64 | [app-x86_64-release.apk](https://github.com/iamsigmabooiiii67/TuneDL/releases/download/latest/app-x86_64-release.apk) |
+| Any device | [app-universal-release.apk](https://github.com/iamsigmabooiiii67/TuneDL/releases/download/latest/app-universal-release.apk) |
 
 ## Features
 
-- Paste a link (YouTube, SoundCloud, Bandcamp, Vimeo, …) or search YouTube
-  and tap a result. Sharing a link into the app also works.
-- **Audio presets:** Opus best (native stream, no re-encode), MP3 320 kbps,
-  M4A/AAC 256 kbps, FLAC lossless conversion.
-- **Video presets:** MP4 best (up to 4K merge), MP4 up to 1080p / 720p / 480p.
-- **All formats list:** every stream yt-dlp reports, grouped audio-only /
-  video-only / combined, with bitrate, resolution and approx. size. Pick an
-  exact format id if you want it.
-- Thumbnail + metadata embedded in the downloaded file.
-- **Save location:** Music, Downloads, Movies, or any custom folder picked
-  with the system folder picker, plus a subfolder name.
-- Foreground download service with queue, progress notifications, cancel,
-  and one automatic retry without thumbnail embed for containers that
-  reject it.
-- **Lyrics:** LRCLib search/best match (synced `.lrc`), YouTube captions via
-  yt-dlp, or any public lyrics URL pasted in. Optionally saves a `.lrc`/`.txt`
-  sidecar next to the track.
-- **Integrated player:** mini-player + full player (ExoPlayer/Media3),
-  background playback with media-session notification controls, queue,
-  shuffle/repeat/speed, video surface for MP4s, and auto lyrics lookup.
-- Library tab scans your save folder (MediaStore or the custom tree),
-  with play/share/delete and filtering.
-- In-app yt-dlp updater for when extractors break, plus automatic background
-  updates twice a day (Settings), optional `cookies.txt` import for
-  YouTube 403/bot-check cases, and automatic fallback-format retries when a
-  source rejects the first attempt.
+- **Paste a link or search** — YouTube, SoundCloud, Bandcamp, Vimeo and 1000+ more sites via yt-dlp. Sharing a link into the app works too.
+- **Audio:** Opus best (native stream, no re-encode) · MP3 320 kbps · M4A/AAC 256 kbps · FLAC lossless
+- **Video:** MP4 best quality (up to 4K merge) · up to 1080p / 720p / 480p
+- **Exact format picker** — every stream yt-dlp reports, grouped audio-only / video-only / combined with bitrate, resolution and size
+- **Thumbnail + metadata embedded** in every downloaded file
+- **Save location your choice** — Music, Downloads, Movies, or any custom folder (system picker), plus a subfolder name
+- **Lyrics three ways** — LRCLib synced search, YouTube captions via yt-dlp, or any public lyrics link you paste; optionally saved as `.lrc`/`.txt` next to the track
+- **Integrated player** — mini-player + full screen (Media3/ExoPlayer), background playback with notification controls, queue, shuffle/repeat/speed, and auto-lyrics
+- **Foreground download service** — queue, live progress notifications, cancel, automatic fallback-format retries for 403s, and a WakeLock so downloads don't stall when the screen sleeps
+- **Self-updating** — checks the rolling GitHub release on startup, downloads in the background, and prompts to install; yt-dlp itself auto-updates twice a day
+- **Cookies support** — import a browser `cookies.txt` in Settings when a site demands login
 
-Only download content you have the rights to save. yt-dlp changes often —
-update the engine from Settings when a site stops working.
+Only download content you have the rights to save.
 
-## Build
+## Build from source
 
 Requires JDK 17 and Android SDK 35.
 
 ```bash
-./gradlew assembleDebug          # split APKs land in app/build/outputs/apk/debug/
-./gradlew assembleRelease
+./gradlew assembleRelease   # split APKs -> app/build/outputs/apk/release/
 ./gradlew testReleaseUnitTest
 ```
 
-Install the APK matching your phone's ABI (`arm64-v8a` for almost everything
-modern; a universal APK is also produced).
+CI passes `-PversionCode=<run_number> -PversionName=1.0.<run_number>` so the
+in-app updater can compare builds against the rolling `latest` release.
 
 ### GitHub Actions
 
-`.github/workflows/build.yml` runs unit tests and builds release split
-APKs on every push, uploading them as the `tunedl-release-apks-<ref>` artifact.
-Pushing a `v*` tag also creates a GitHub release with the APKs attached.
+`.github/workflows/build.yml` runs unit tests and builds signed release APKs
+on every push, publishing them to the rolling [`latest`](https://github.com/iamsigmabooiiii67/TuneDL/releases/tag/latest)
+prerelease (the in-app updater's source). Pushing a `v*` tag publishes a
+versioned release instead.
 
-Optional release signing via repo secrets:
+Release signing uses repo secrets:
 
 | Secret | Value |
 | --- | --- |
@@ -65,16 +81,27 @@ Optional release signing via repo secrets:
 | `ANDROID_KEY_ALIAS` | key alias |
 | `ANDROID_KEY_PASSWORD` | key password |
 
-Without those secrets the release APK is signed with the debug key so CI
-artifacts stay installable. Add the secrets before shipping to anyone else.
+Without them, releases fall back to the debug key so artifacts stay installable.
 
-## Tech notes
+## How it works
 
-- `io.github.junkfood02.youtubedl-android` 0.18.1 (`library` + `ffmpeg`)
-  bundles CPython, yt-dlp and mutagen — that is what makes thumbnail
-  embedding and metadata work offline of any server.
-- Downloads go to app-private temp storage first, then are copied into the
-  chosen MediaStore collection (Music / Download / Movies) or your custom
-  SAF folder, so no storage permission is needed on Android 10+.
-- minSdk 26, targetSdk 35, Kotlin + Jetpack Compose (Material 3), Coil
-  for artwork, Media3 ExoPlayer for playback.
+- `io.github.junkfood02.youtubedl-android` bundles CPython, yt-dlp, ffmpeg and
+  mutagen — that's what makes full yt-dlp (and thumbnail embedding) work
+  on-device with no server.
+- Downloads go to app-private temp storage, then are copied into the chosen
+  MediaStore collection (Music / Download / Movies) or your custom SAF folder,
+  so no storage permission is needed on Android 10+. Media access can still be
+  granted in Settings for stricter OEMs.
+- Updates: the app reads `releases/tags/latest`, compares the build number in
+  the release body with its own versionCode, downloads the APK for its ABI,
+  and hands it to the system installer.
+
+## Tech stack
+
+Kotlin · Jetpack Compose (Material 3) · Media3 ExoPlayer · Coil ·
+youtubedl-android (yt-dlp + ffmpeg) · minSdk 26 / targetSdk 35
+
+## License
+
+GPLv3 — see [LICENSE](LICENSE). yt-dlp itself is Unlicense; the bundled
+youtubedl-android library is GPLv3.

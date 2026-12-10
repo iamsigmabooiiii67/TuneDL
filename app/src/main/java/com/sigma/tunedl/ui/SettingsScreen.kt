@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import com.sigma.tunedl.core.AppSettings
+import com.sigma.tunedl.core.AppUpdater
+import com.sigma.tunedl.core.UpdateState
 import com.sigma.tunedl.core.AudioPreset
 import com.sigma.tunedl.core.Downloader
 import com.sigma.tunedl.core.Engine
@@ -373,6 +376,57 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        SectionCard("App updates") {
+            val updateState by AppUpdater.state.collectAsState()
+            Text("Installed: ${AppUpdater.installedVersionName(context)} (build ${AppUpdater.installedVersionCode(context)})")
+            SwitchRow(
+                label = "Auto-update app",
+                description = "Check the latest GitHub release on startup and download it in the background",
+                checked = settings.autoUpdateApp,
+                onCheckedChange = { onUpdateSettings { s -> s.copy(autoUpdateApp = it) } },
+            )
+            when (val st = updateState) {
+                is UpdateState.Checking -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.padding(end = 2.dp))
+                    Text("Checking GitHub releases…", style = MaterialTheme.typography.bodySmall)
+                }
+                is UpdateState.UpToDate -> Text("You're on the latest build.", style = MaterialTheme.typography.bodySmall)
+                is UpdateState.Available -> {
+                    Text(
+                        "Update available: build ${st.info.versionCode ?: "?"} (${formatBytes(st.info.sizeBytes)})",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(onClick = {
+                        scope.launch { AppUpdater.download(context, st.info) }
+                    }) { Text("Download update") }
+                }
+                is UpdateState.Downloading -> {
+                    LinearProgressIndicator(progress = { st.progress / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text("Downloading update… ${st.progress}%")
+                }
+                is UpdateState.Ready -> {
+                    Text("Update downloaded and ready to install.", style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { AppUpdater.install(context, st.file) }) { Text("Install update") }
+                    if (!AppUpdater.canInstallPackages(context)) {
+                        Text(
+                            "Android will ask you to allow installs from TuneDL first.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                is UpdateState.Error -> Text(st.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                is UpdateState.Idle -> Unit
+            }
+            OutlinedButton(
+                onClick = { AppUpdater.checkAsync(context, downloadIfAvailable = false) },
+                enabled = updateState !is UpdateState.Checking && updateState !is UpdateState.Downloading,
+            ) { Text("Check for updates") }
         }
 
         SectionCard("yt-dlp engine") {

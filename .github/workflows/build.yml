@@ -59,7 +59,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
@@ -78,9 +78,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Publish rolling latest release (in-app auto-update source)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build (build ${{ github.run_number }})
+          prerelease: true
+          draft: false
+          body: |
+            Automated rolling build from main. The in-app updater installs from here.
+            versionCode: ${{ github.run_number }}
+            Commit: ${{ github.sha }}
+          files: app/build/outputs/apk/release/*.apk
+
       - name: Publish release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: ${{ github.ref_name }} (build ${{ github.run_number }})
+          body: |
+            versionCode: ${{ github.run_number }}
           files: app/build/outputs/apk/release/*.apk
           generate_release_notes: true

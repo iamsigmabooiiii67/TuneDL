@@ -81,6 +81,7 @@ data class AppSettings(
     val autoLyricsInPlayer: Boolean = true,
     val autoUpdateYtDlp: Boolean = true,
     val useCookies: Boolean = true,
+    val autoUpdateApp: Boolean = true,
 )
 
 data class FormatOption(

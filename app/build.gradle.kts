@@ -17,8 +17,10 @@ android {
         applicationId = "com.sigma.tunedl"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI passes -PversionCode=<run_number> -PversionName=1.0.<run_number>
+        // so the in-app updater can compare against the rolling release.
+        versionCode = (findProperty("versionCode") as? String)?.toIntOrNull() ?: 1
+        versionName = (findProperty("versionName") as? String) ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

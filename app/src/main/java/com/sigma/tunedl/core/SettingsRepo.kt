@@ -40,6 +40,7 @@ class SettingsRepo(context: Context) {
             autoLyricsInPlayer = prefs.getBoolean("auto_lyrics_player", true),
             autoUpdateYtDlp = prefs.getBoolean("auto_update_ytdlp", true),
             useCookies = prefs.getBoolean("use_cookies", true),
+            autoUpdateApp = prefs.getBoolean("auto_update_app", true),
         )
     }
 
@@ -59,6 +60,7 @@ class SettingsRepo(context: Context) {
             .putBoolean("auto_lyrics_player", s.autoLyricsInPlayer)
             .putBoolean("auto_update_ytdlp", s.autoUpdateYtDlp)
             .putBoolean("use_cookies", s.useCookies)
+            .putBoolean("auto_update_app", s.autoUpdateApp)
             .apply()
     }
 }

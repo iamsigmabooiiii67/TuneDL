@@ -1,6 +1,7 @@
 package com.sigma.tunedl
 
 import android.app.Application
+import com.sigma.tunedl.core.AppUpdater
 import com.sigma.tunedl.core.Downloader
 import com.sigma.tunedl.core.Engine
 import com.sigma.tunedl.core.EngineState
@@ -22,6 +23,12 @@ class TuneDLApp : Application() {
     override fun onCreate() {
         super.onCreate()
         PlayerRepo.init(this)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            delay(6_000)
+            if (settingsRepo.settings.value.autoUpdateApp) {
+                runCatching { AppUpdater.check(applicationContext, downloadIfAvailable = true) }
+            }
+        }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 YoutubeDL.getInstance().init(this@TuneDLApp)
