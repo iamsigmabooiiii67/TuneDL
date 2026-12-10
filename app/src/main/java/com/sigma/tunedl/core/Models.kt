@@ -79,6 +79,8 @@ data class AppSettings(
     val folderName: String = "TuneDL",
     val saveLyrics: Boolean = false,
     val autoLyricsInPlayer: Boolean = true,
+    val autoUpdateYtDlp: Boolean = true,
+    val useCookies: Boolean = true,
 )
 
 data class FormatOption(

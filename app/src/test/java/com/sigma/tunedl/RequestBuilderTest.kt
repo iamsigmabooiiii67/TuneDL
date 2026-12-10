@@ -78,6 +78,23 @@ class RequestBuilderTest {
     }
 
     @Test
+    fun cookiesFormatOverrideAndExtractorArgsAreEmitted() {
+        val s = spec().copy(
+            cookiesPath = "/data/cookies.txt",
+            formatOverride = "ba[ext=m4a]/bestaudio/best",
+            extractorArgs = "youtube:player_client=ios,android_vr",
+        )
+        val args = YtRequestBuilder.downloadArgs(s, "/tmp/o")
+        assertEquals("/data/cookies.txt", args[args.indexOf("--cookies") + 1])
+        assertEquals(
+            "ba[ext=m4a]/bestaudio/best",
+            args[args.indexOf("-f") + 1],
+        )
+        assertTrue(args.contains("youtube:player_client=ios,android_vr"))
+        assertEquals("3", args[args.indexOf("--retries") + 1])
+    }
+
+    @Test
     fun searchParserSkipsJunkLines() {
         val lines = listOf(
             "not json",

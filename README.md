@@ -29,7 +29,10 @@ and metadata embedded, plus an integrated player for everything you grab.
   shuffle/repeat/speed, video surface for MP4s, and auto lyrics lookup.
 - Library tab scans your save folder (MediaStore or the custom tree),
   with play/share/delete and filtering.
-- In-app yt-dlp updater for when extractors break.
+- In-app yt-dlp updater for when extractors break, plus automatic background
+  updates twice a day (Settings), optional `cookies.txt` import for
+  YouTube 403/bot-check cases, and automatic fallback-format retries when a
+  source rejects the first attempt.
 
 Only download content you have the rights to save. yt-dlp changes often —
 update the engine from Settings when a site stops working.

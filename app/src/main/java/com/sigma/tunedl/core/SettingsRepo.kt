@@ -38,6 +38,8 @@ class SettingsRepo(context: Context) {
             folderName = prefs.getString("folder_name", "TuneDL") ?: "TuneDL",
             saveLyrics = prefs.getBoolean("save_lyrics", false),
             autoLyricsInPlayer = prefs.getBoolean("auto_lyrics_player", true),
+            autoUpdateYtDlp = prefs.getBoolean("auto_update_ytdlp", true),
+            useCookies = prefs.getBoolean("use_cookies", true),
         )
     }
 
@@ -55,6 +57,8 @@ class SettingsRepo(context: Context) {
             .putString("folder_name", sanitizeFolderName(s.folderName))
             .putBoolean("save_lyrics", s.saveLyrics)
             .putBoolean("auto_lyrics_player", s.autoLyricsInPlayer)
+            .putBoolean("auto_update_ytdlp", s.autoUpdateYtDlp)
+            .putBoolean("use_cookies", s.useCookies)
             .apply()
     }
 }

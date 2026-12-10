@@ -10,6 +10,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sigma.tunedl.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -154,6 +156,23 @@ class DownloadService : Service() {
     }
 
     private suspend fun processOne(item: DownloadItem) {
+        // Hold a partial WakeLock so the CPU does not sleep mid-download
+        // (phones otherwise stall or freeze background work within seconds).
+        val wakeLock = runCatching {
+            val pm = getSystemService(PowerManager::class.java)
+            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TuneDL:download").apply {
+                setReferenceCounted(false)
+                acquire(6 * 3600 * 1000L)
+            }
+        }.getOrNull()
+        try {
+            processOneInner(item)
+        } finally {
+            runCatching { if (wakeLock?.isHeld == true) wakeLock.release() }
+        }
+    }
+
+    private suspend fun processOneInner(item: DownloadItem) {
         val pending = DownloadManager.jobs[item.id]
         if (pending == null) {
             DownloadManager.update(item.id) { it.copy(state = DownloadState.ERROR, error = "Missing job") }
@@ -197,21 +216,53 @@ class DownloadService : Service() {
         }
 
         try {
-            var out: String
-            try {
-                out = Downloader.executeDownload(pending.spec, template, item.id, onProgress)
-            } catch (e: Exception) {
-                if (DownloadManager.isCancelled(item.id) || e is com.yausername.youtubedl_android.YoutubeDL.CanceledException) {
-                    throw e
-                }
-                if (!pending.spec.embedThumbnail) throw e
-                // Some containers reject thumbnail embedding; retry clean rather than fail.
-                DownloadManager.update(item.id) {
-                    it.copy(line = "Retrying without thumbnail embed…", state = DownloadState.DOWNLOADING)
-                }
-                val retrySpec = pending.spec.copy(embedThumbnail = false)
-                out = Downloader.executeDownload(retrySpec, template, item.id, onProgress)
+            // Retry ladder: some containers reject thumbnail embedding and
+            // YouTube serves 403 for certain formats/clients. Each attempt
+            // changes one variable before giving up.
+            val attempts = mutableListOf<DownloadSpec>()
+            attempts += pending.spec
+            if (pending.spec.embedThumbnail) {
+                attempts += pending.spec.copy(embedThumbnail = false)
             }
+            if (!pending.spec.isVideo && pending.spec.customFormat == null) {
+                attempts += pending.spec.copy(
+                    embedThumbnail = false,
+                    formatOverride = "ba[ext=m4a]/bestaudio/best",
+                )
+            }
+            attempts += pending.spec.copy(
+                embedThumbnail = false,
+                extractorArgs = "youtube:player_client=ios,android_vr,web_safari",
+            )
+
+            var out: String? = null
+            var lastError: Exception? = null
+            for ((attemptIndex, attemptSpec) in attempts.withIndex()) {
+                try {
+                    out = Downloader.executeDownload(attemptSpec, template, item.id, onProgress)
+                    break
+                } catch (e: Exception) {
+                    if (DownloadManager.isCancelled(item.id) ||
+                        e is com.yausername.youtubedl_android.YoutubeDL.CanceledException
+                    ) {
+                        throw e
+                    }
+                    lastError = e
+                    if (attemptIndex == attempts.lastIndex) throw e
+                    DownloadManager.update(item.id) {
+                        it.copy(
+                            line = "That attempt failed — retrying fallback ${attemptIndex + 2}/${attempts.size}…",
+                            state = DownloadState.DOWNLOADING,
+                            progress = 0f,
+                        )
+                    }
+                    withContext(Dispatchers.IO) {
+                        LibraryStore.findNewFiles(tempDir, before).forEach { it.delete() }
+                    }
+                    delay(1200)
+                }
+            }
+            if (out == null) throw lastError ?: IllegalStateException("download failed")
             if (DownloadManager.isCancelled(item.id)) {
                 DownloadManager.update(item.id) { it.copy(state = DownloadState.CANCELLED, line = "Cancelled") }
                 return
@@ -250,6 +301,7 @@ class DownloadService : Service() {
                     else it.copy(state = DownloadState.CANCELLED, line = "Cancelled")
                 }
             } else {
+                Log.e("TuneDL", "download failed url=${pending.spec.url}", e)
                 DownloadManager.update(item.id) {
                     it.copy(state = DownloadState.ERROR, error = DownloadManager.friendlyError(e.message))
                 }

@@ -55,6 +55,14 @@ import com.sigma.tunedl.core.sanitizeFolderName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+
+private fun cookiesFile(context: android.content.Context): File = File(context.filesDir, "cookies.txt")
+
+private fun cookiesFileInfo(context: android.content.Context): String? {
+    val f = cookiesFile(context)
+    return if (f.exists() && f.length() > 0) "cookies.txt · ${formatBytes(f.length())}" else null
+}
 
 @Composable
 private fun SectionCard(
@@ -123,6 +131,8 @@ fun SettingsScreen(
     var ytVersion by remember { mutableStateOf(Engine.ytDlpVersion) }
     var libraryStats by remember { mutableStateOf<Pair<Int, Long>?>(null) }
     var tempMessage by remember { mutableStateOf<String?>(null) }
+    var cookiesInfo by remember { mutableStateOf(cookiesFileInfo(context)) }
+    var cookiesStatus by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(engineState) {
         if (engineState == EngineState.READY) ytVersion = Engine.ytDlpVersion
@@ -144,6 +154,25 @@ fun SettingsScreen(
             }
             onUpdateSettings {
                 it.copy(saveRoot = SaveRoot.CUSTOM, customTreeUri = uri.toString())
+            }
+        }
+    }
+
+    val cookiesLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val file = withContext(Dispatchers.IO) {
+                    val dest = cookiesFile(context)
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { input.copyTo(it) }
+                    }
+                    dest
+                }
+                if (settings.useCookies) Downloader.cookiesPath = file.absolutePath
+                cookiesInfo = cookiesFileInfo(context)
+                cookiesStatus = "cookies.txt imported (${formatBytes(file.length())})."
             }
         }
     }
@@ -276,6 +305,53 @@ fun SettingsScreen(
                 description = "Look up LRCLib lyrics for the playing track",
                 checked = settings.autoLyricsInPlayer,
                 onCheckedChange = { onUpdateSettings { s -> s.copy(autoLyricsInPlayer = it) } },
+            )
+            SwitchRow(
+                label = "Auto-update yt-dlp",
+                description = "Refresh extractors twice a day in the background",
+                checked = settings.autoUpdateYtDlp,
+                onCheckedChange = { onUpdateSettings { s -> s.copy(autoUpdateYtDlp = it) } },
+            )
+        }
+
+        SectionCard("Cookies") {
+            SwitchRow(
+                label = "Use cookies.txt",
+                description = "Helps when YouTube returns 403 / bot checks",
+                checked = settings.useCookies,
+                onCheckedChange = { enabled ->
+                    onUpdateSettings { s -> s.copy(useCookies = enabled) }
+                    val f = cookiesFile(context)
+                    Downloader.cookiesPath = if (enabled && f.exists() && f.length() > 0) {
+                        f.absolutePath
+                    } else {
+                        null
+                    }
+                },
+            )
+            Text(
+                cookiesInfo ?: "No cookies file imported.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { cookiesLauncher.launch(arrayOf("*/*")) }) {
+                    Text("Import cookies.txt…")
+                }
+                if (cookiesInfo != null) {
+                    OutlinedButton(onClick = {
+                        cookiesFile(context).delete()
+                        Downloader.cookiesPath = null
+                        cookiesInfo = null
+                        cookiesStatus = "Cookies file removed."
+                    }) { Text("Remove") }
+                }
+            }
+            cookiesStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text(
+                "Export cookies.txt from your browser (e.g. extension “Get cookies.txt”) while logged in, then import it here. Keep it private.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
             )
         }
 
