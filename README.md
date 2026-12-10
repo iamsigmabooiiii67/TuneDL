@@ -49,8 +49,8 @@ modern; a universal APK is also produced).
 
 ### GitHub Actions
 
-`.github/workflows/build.yml` runs unit tests and builds release + debug
-split APKs on every push, uploading them as the `tunedl-apks-<ref>` artifact.
+`.github/workflows/build.yml` runs unit tests and builds release split
+APKs on every push, uploading them as the `tunedl-release-apks-<ref>` artifact.
 Pushing a `v*` tag also creates a GitHub release with the APKs attached.
 
 Optional release signing via repo secrets:

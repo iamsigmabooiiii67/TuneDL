@@ -63,7 +63,7 @@ enum class SaveRoot(val label: String, val mediaStoreRoot: String?) {
     MUSIC("Music", "Music"),
     DOWNLOADS("Downloads", "Download"),
     MOVIES("Movies", "Movies"),
-    CUSTOM("Custom folder", null),
+    CUSTOM("Custom", null),
 }
 
 data class AppSettings(
