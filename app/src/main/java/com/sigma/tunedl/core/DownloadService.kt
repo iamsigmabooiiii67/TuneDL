@@ -14,6 +14,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sigma.tunedl.MainActivity
+import com.sigma.tunedl.ui.saveLocationLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -276,11 +277,28 @@ class DownloadService : Service() {
                 }
                 return
             }
+            // yt-dlp may leave the downloaded thumbnail next to the media.
+            // Only save real media files into the library.
+            val imageExts = setOf("jpg", "jpeg", "png", "webp", "bmp")
+            val mediaFiles = files.filterNot { it.extension.lowercase() in imageExts }
+            val filesToSave = mediaFiles.ifEmpty { files }
             val saved = withContext(Dispatchers.IO) {
-                LibraryStore.saveFiles(ctx, files, pending.settings)
+                LibraryStore.saveFiles(ctx, filesToSave, pending.settings, pending.spec.isVideo)
             }
-            if (pending.settings.saveLyrics && !pending.lyricsText.isNullOrBlank() && files.size == 1) {
-                val base = files.first().name.substringBeforeLast('.')
+            files.filter { it !in filesToSave }.forEach { runCatching { it.delete() } }
+            if (saved.isEmpty()) {
+                DownloadManager.update(item.id) {
+                    it.copy(
+                        state = DownloadState.ERROR,
+                        error = "Downloaded but could not save to ${saveLocationLabel(pending.settings)} — " +
+                            "grant media permission in Settings and retry",
+                    )
+                }
+                notifyError(item.title)
+                return
+            }
+            if (pending.settings.saveLyrics && !pending.lyricsText.isNullOrBlank() && filesToSave.size == 1) {
+                val base = filesToSave.first().name.substringBeforeLast('.')
                 val ext = if (pending.lyricsSynced) "lrc" else "txt"
                 runCatching {
                     LibraryStore.saveTextFile(ctx, base, ext, pending.lyricsText, pending.settings)

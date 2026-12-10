@@ -199,6 +199,10 @@ fun DownloadScreen(
         ActivityResultContracts.RequestPermission()
     ) { /* granted or not, downloads still enqueue */ }
 
+    val mediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { /* result only affects library visibility on some OEMs */ }
+
     fun enqueueCurrent() {
         val current = meta ?: return
         val url = current.webpageUrl?.takeIf { it.isNotBlank() } ?: input.trim()
@@ -229,6 +233,17 @@ fun DownloadScreen(
             PackageManager.PERMISSION_GRANTED
         ) {
             notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val mediaPerms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        val missingMedia = mediaPerms.filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missingMedia.isNotEmpty()) {
+            mediaLauncher.launch(missingMedia.toTypedArray())
         }
     }
 

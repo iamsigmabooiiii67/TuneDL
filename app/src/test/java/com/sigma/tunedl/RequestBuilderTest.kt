@@ -5,6 +5,7 @@ import com.sigma.tunedl.core.DownloadSpec
 import com.sigma.tunedl.core.FormatOption
 import com.sigma.tunedl.core.LyricsRepo
 import com.sigma.tunedl.core.VideoPreset
+import com.sigma.tunedl.core.mimeByExtension
 import com.sigma.tunedl.core.YtRequestBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,6 +93,17 @@ class RequestBuilderTest {
         )
         assertTrue(args.contains("youtube:player_client=ios,android_vr"))
         assertEquals("3", args[args.indexOf("--retries") + 1])
+    }
+
+    @Test
+    fun webmMimeDependsOnKind() {
+        // Regression: opus audio in a webm container was classified as
+        // video/webm and MediaStore rejected the Music/ insert silently.
+        assertEquals("audio/webm", mimeByExtension("webm", isVideo = false))
+        assertEquals("video/webm", mimeByExtension("webm", isVideo = true))
+        assertEquals("audio/opus", mimeByExtension("opus", isVideo = false))
+        assertEquals("audio/mpeg", mimeByExtension("mp3", isVideo = false))
+        assertEquals(null, mimeByExtension("xyz", isVideo = false))
     }
 
     @Test

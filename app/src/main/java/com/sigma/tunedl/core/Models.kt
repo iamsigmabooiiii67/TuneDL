@@ -204,6 +204,25 @@ fun sanitizeFileName(name: String): String {
     return cleaned.ifBlank { "download" }.take(180)
 }
 
+/** Pure extension → MIME mapping. webm depends on whether we downloaded audio or video. */
+fun mimeByExtension(ext: String, isVideo: Boolean): String? = when (ext.lowercase()) {
+    "mp3" -> "audio/mpeg"
+    "opus" -> "audio/opus"
+    "m4a" -> "audio/mp4"
+    "aac" -> "audio/aac"
+    "flac" -> "audio/flac"
+    "ogg" -> "audio/ogg"
+    "oga" -> "audio/ogg"
+    "wav" -> "audio/wav"
+    "webm" -> if (isVideo) "video/webm" else "audio/webm"
+    "mp4", "m4v" -> "video/mp4"
+    "mkv" -> "video/x-matroska"
+    "mov" -> "video/quicktime"
+    "3gp" -> "video/3gpp"
+    "avi" -> "video/x-msvideo"
+    else -> null
+}
+
 fun sanitizeFolderName(name: String): String {
     val cleaned = name.replace(Regex("[\\\\/:*?\"<>|]"), "").trim().trim('.')
     return cleaned.ifBlank { "TuneDL" }.take(60)

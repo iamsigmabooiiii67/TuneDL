@@ -13,3 +13,4 @@ captures
 keystore.properties
 *.jks
 *.keystore
+recovered/

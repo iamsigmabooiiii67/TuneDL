@@ -1,7 +1,11 @@
 package com.sigma.tunedl.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -63,6 +67,18 @@ private fun cookiesFileInfo(context: android.content.Context): String? {
     val f = cookiesFile(context)
     return if (f.exists() && f.length() > 0) "cookies.txt · ${formatBytes(f.length())}" else null
 }
+
+private fun mediaPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+    } else {
+        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
+private fun hasMediaPermission(context: android.content.Context): Boolean =
+    mediaPermissions().all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
 
 @Composable
 private fun SectionCard(
@@ -133,6 +149,10 @@ fun SettingsScreen(
     var tempMessage by remember { mutableStateOf<String?>(null) }
     var cookiesInfo by remember { mutableStateOf(cookiesFileInfo(context)) }
     var cookiesStatus by remember { mutableStateOf<String?>(null) }
+    var mediaGranted by remember { mutableStateOf(hasMediaPermission(context)) }
+    val mediaPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { mediaGranted = hasMediaPermission(context) }
 
     LaunchedEffect(engineState) {
         if (engineState == EngineState.READY) ytVersion = Engine.ytDlpVersion
@@ -401,6 +421,14 @@ fun SettingsScreen(
                 }
             ) { Text("Clear temp download cache") }
             tempMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(onClick = { mediaPermLauncher.launch(mediaPermissions()) }) {
+                Text(if (mediaGranted) "Media access granted ✓" else "Grant media access")
+            }
+            Text(
+                "Lets the Library tab see your saved files on restrictive OEMs (e.g. Samsung).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         SectionCard("About") {
