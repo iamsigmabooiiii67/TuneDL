@@ -1,0 +1,124 @@
+package com.sigma.tunedl
+
+import com.sigma.tunedl.core.AudioPreset
+import com.sigma.tunedl.core.DownloadSpec
+import com.sigma.tunedl.core.FormatOption
+import com.sigma.tunedl.core.LyricsRepo
+import com.sigma.tunedl.core.VideoPreset
+import com.sigma.tunedl.core.YtRequestBuilder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RequestBuilderTest {
+
+    private fun spec(
+        isVideo: Boolean = false,
+        audio: AudioPreset? = AudioPreset.OPUS_BEST,
+        video: VideoPreset? = null,
+        custom: FormatOption? = null,
+        embedThumb: Boolean = true,
+    ) = DownloadSpec(
+        url = "https://www.youtube.com/watch?v=abc123",
+        isVideo = isVideo,
+        audioPreset = audio,
+        videoPreset = video,
+        customFormat = custom,
+        embedThumbnail = embedThumb,
+    )
+
+    @Test
+    fun opusCopyDownloadsBestNativeAudioWithoutReencode() {
+        val args = YtRequestBuilder.downloadArgs(spec(), "/tmp/%(title)s.%(ext)s")
+        assertTrue(args.contains("-f"))
+        assertTrue(args.contains("ba[ext=webm]/bestaudio/best"))
+        assertFalse(args.contains("-x"))
+        assertTrue(args.contains("--embed-thumbnail"))
+        assertTrue(args.contains("--no-playlist"))
+    }
+
+    @Test
+    fun mp3PresetExtractsAt320() {
+        val args = YtRequestBuilder.downloadArgs(spec(audio = AudioPreset.MP3_320), "/tmp/o")
+        val i = args.indexOf("--audio-format")
+        assertTrue(i >= 0)
+        assertEquals("mp3", args[i + 1])
+        assertEquals("320K", args[args.indexOf("--audio-quality") + 1])
+    }
+
+    @Test
+    fun videoPresetMergesToMp4() {
+        val args = YtRequestBuilder.downloadArgs(
+            spec(isVideo = true, audio = null, video = VideoPreset.MP4_1080), "/tmp/o",
+        )
+        assertTrue(args.contains("--merge-output-format"))
+        assertTrue(args.joinToString(" ").contains("height<=1080"))
+    }
+
+    @Test
+    fun customVideoOnlyFormatMergesWithBestAudio() {
+        val fmt = FormatOption(
+            id = "137", ext = "mp4", note = null, vcodec = "avc1", acodec = "none",
+            abr = null, tbr = 4000, width = 1920, height = 1080, fileSizeApprox = null,
+        )
+        val args = YtRequestBuilder.downloadArgs(spec(custom = fmt), "/tmp/o")
+        assertEquals("137+ba", args[args.indexOf("-f") + 1])
+    }
+
+    @Test
+    fun customAudioOnlyFormatDownloadsAsIs() {
+        val fmt = FormatOption(
+            id = "251", ext = "webm", note = null, vcodec = null, acodec = "opus",
+            abr = 160, tbr = null, width = null, height = null, fileSizeApprox = null,
+        )
+        val args = YtRequestBuilder.downloadArgs(spec(custom = fmt), "/tmp/o")
+        assertEquals("251", args[args.indexOf("-f") + 1])
+        assertFalse(args.contains("-x"))
+    }
+
+    @Test
+    fun searchParserSkipsJunkLines() {
+        val lines = listOf(
+            "not json",
+            """{"id":"abc123","title":"Song","uploader":"Artist","duration":213,"url":"abc123","thumbnails":[{"url":"http://x/1.jpg"},{"url":"http://x/2.jpg"}]}""",
+            """{"id":"","title":"","url":""}""",
+        )
+        val hits = YtRequestBuilder.parseSearchLines(lines)
+        assertEquals(1, hits.size)
+        assertEquals("https://www.youtube.com/watch?v=abc123", hits[0].url)
+        assertEquals("http://x/2.jpg", hits[0].thumbnail)
+    }
+
+    @Test
+    fun vttConvertsAndDedupes() {
+        val vtt = """
+            WEBVTT
+            Kind: captions
+            Language: en
+
+            00:00:00.000 --> 00:00:02.000 align:start position:0%
+            <c>Hello</c> world
+
+            00:00:02.000 --> 00:00:04.000 align:start position:0%
+            Hello world
+
+            00:00:04.000 --> 00:00:06.000
+            Second line
+        """.trimIndent()
+        assertEquals("Hello world\nSecond line", YtRequestBuilder.vttToText(vtt))
+    }
+
+    @Test
+    fun htmlStripKeepsLyricsText() {
+        val html = """
+            <html><head><style>.x{color:red}</style><script>bad()</script></head>
+            <body><div class="lyrics"><p>Line one<br>Line two &amp; more</p><p>&#39;Cause</p></div></body></html>
+        """.trimIndent()
+        val text = LyricsRepo.stripHtml(html)
+        assertTrue(text.contains("Line one"))
+        assertTrue(text.contains("Line two & more"))
+        assertTrue(text.contains("'Cause"))
+        assertFalse(text.contains("bad()"))
+    }
+}
