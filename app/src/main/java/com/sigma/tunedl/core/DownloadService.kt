@@ -182,6 +182,9 @@ class DownloadService : Service() {
         val ctx = applicationContext
         val tempDir = LibraryStore.tempDir(ctx)
         tempDir.mkdirs()
+        // Temp is pure scratch: wipe stale files from earlier attempts so
+        // yt-dlp cannot skip work with "already downloaded" on an orphan.
+        withContext(Dispatchers.IO) { LibraryStore.clearDir(tempDir) }
         val before = LibraryStore.snapshot(tempDir)
         val template = File(tempDir, "%(title)s [%(id)s].%(ext)s").absolutePath
         DownloadManager.registerProcess(item.id, item.id)
@@ -257,9 +260,7 @@ class DownloadService : Service() {
                             progress = 0f,
                         )
                     }
-                    withContext(Dispatchers.IO) {
-                        LibraryStore.findNewFiles(tempDir, before).forEach { it.delete() }
-                    }
+                    withContext(Dispatchers.IO) { LibraryStore.clearDir(tempDir) }
                     delay(1200)
                 }
             }
@@ -270,8 +271,17 @@ class DownloadService : Service() {
             }
             DownloadManager.update(item.id) { it.copy(state = DownloadState.PROCESSING, line = "Saving to ${pending.settings.saveRoot.label}…") }
             notifyProgress(item.title, "Saving…", -1, true, item.id)
-            val files = withContext(Dispatchers.IO) { LibraryStore.findNewFiles(tempDir, before) }
+            var files = withContext(Dispatchers.IO) { LibraryStore.findNewFiles(tempDir, before) }
             if (files.isEmpty()) {
+                // yt-dlp may exit 0 without a new file (skipped as already
+                // downloaded). Rescue any finished media already in temp.
+                files = withContext(Dispatchers.IO) { LibraryStore.findMediaFiles(tempDir) }
+                if (files.isNotEmpty()) {
+                    Log.w("TuneDL", "no new file produced, rescuing existing media: $files")
+                }
+            }
+            if (files.isEmpty()) {
+                Log.e("TuneDL", "no file produced for ${pending.spec.url}\nstdout tail:\n${out.takeLast(2000)}")
                 DownloadManager.update(item.id) {
                     it.copy(state = DownloadState.ERROR, error = "yt-dlp finished but no file was produced")
                 }

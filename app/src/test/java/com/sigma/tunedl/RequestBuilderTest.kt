@@ -37,6 +37,7 @@ class RequestBuilderTest {
         assertFalse(args.contains("-x"))
         assertTrue(args.contains("--embed-thumbnail"))
         assertTrue(args.contains("--no-playlist"))
+        assertTrue(args.contains("--force-overwrites"))
     }
 
     @Test

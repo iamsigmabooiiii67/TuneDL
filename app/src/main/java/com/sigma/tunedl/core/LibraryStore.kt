@@ -23,6 +23,25 @@ object LibraryStore {
     fun snapshot(dir: File): Set<String> =
         dir.walkTopDown().filter { it.isFile }.map { it.absolutePath }.toSet()
 
+    fun clearDir(dir: File) {
+        dir.listFiles()?.forEach { it.deleteRecursively() }
+    }
+
+    /** All finished media files currently in [dir] (fallback when yt-dlp skips). */
+    fun findMediaFiles(dir: File): List<File> {
+        val imageExts = setOf("jpg", "jpeg", "png", "webp", "bmp")
+        return dir.walkTopDown()
+            .filter { it.isFile }
+            .filter { f ->
+                val n = f.name
+                !n.endsWith(".part") && !n.endsWith(".ytdl") && !n.contains(".part-") &&
+                    !n.endsWith(".description") && !n.endsWith(".info.json") &&
+                    f.extension.lowercase() !in imageExts
+            }
+            .sortedBy { it.lastModified() }
+            .toList()
+    }
+
     fun findNewFiles(dir: File, before: Set<String>): List<File> =
         dir.walkTopDown()
             .filter { it.isFile && it.absolutePath !in before }

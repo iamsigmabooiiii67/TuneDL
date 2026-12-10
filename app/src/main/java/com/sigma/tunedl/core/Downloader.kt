@@ -38,6 +38,7 @@ object YtRequestBuilder {
         if (!spec.downloadPlaylist) args += "--no-playlist"
         args += listOf(
             "--newline", "--retries", "3", "--fragment-retries", "3",
+            "--force-overwrites",
             "-o", outputTemplate,
         )
         spec.cookiesPath?.let { args += listOf("--cookies", it) }
