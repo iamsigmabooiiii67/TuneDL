@@ -114,9 +114,15 @@ object YtRequestBuilder {
 
     fun vttToText(vtt: String): String {
         val lines = mutableListOf<String>()
+        // Skip the WEBVTT header block (Kind:, Language:, ...) up to the first blank line.
+        var headerDone = !vtt.trimStart().startsWith("WEBVTT")
         for (raw in vtt.lines()) {
             val line = raw.trim()
-            if (line.isEmpty() || line == "WEBVTT" || line.contains("-->")) continue
+            if (!headerDone) {
+                if (line.isEmpty()) headerDone = true
+                continue
+            }
+            if (line.isEmpty() || line.contains("-->")) continue
             if (line.all { it.isDigit() }) continue
             val clean = line.replace(Regex("<[^>]+>"), "").trim()
             if (clean.isEmpty()) continue
