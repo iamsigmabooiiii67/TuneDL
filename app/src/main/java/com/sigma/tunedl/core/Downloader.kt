@@ -89,13 +89,12 @@ object YtRequestBuilder {
             if (!t.startsWith("{")) continue
             val obj = runCatching { JSONObject(t) }.getOrNull() ?: continue
             val id = obj.optString("id")
-            val title = obj.optString("title").ifBlank { continue }
+            val title = obj.optString("title")
+            if (title.isBlank()) continue
             val rawUrl = obj.optString("url").ifBlank { obj.optString("webpage_url") }
-            val url = when {
-                rawUrl.startsWith("http") -> rawUrl
-                id.isNotBlank() -> "https://www.youtube.com/watch?v=$id"
-                else -> continue
-            }
+            if (rawUrl.isBlank() && id.isBlank()) continue
+            val url = if (rawUrl.startsWith("http")) rawUrl
+                else "https://www.youtube.com/watch?v=$id"
             var thumb = obj.optString("thumbnail")
             val thumbs = obj.optJSONArray("thumbnails")
             if (thumbs != null && thumbs.length() > 0) {
@@ -141,7 +140,7 @@ object Downloader {
     suspend fun fetchInfo(url: String): VideoMeta = withContext(Dispatchers.IO) {
         ensureReady()
         val info = YoutubeDL.getInstance().getInfo(url)
-        val formats = info.formats.map { f ->
+        val formats = info.formats?.map { f ->
             FormatOption(
                 id = f.formatId ?: "",
                 ext = f.ext ?: "",
@@ -155,7 +154,7 @@ object Downloader {
                 fileSizeApprox = f.fileSizeApproximate.takeIf { it > 0 }
                     ?: f.fileSize.takeIf { it > 0 },
             )
-        }.filter { it.id.isNotBlank() }
+        }?.filter { it.id.isNotBlank() } ?: emptyList()
         VideoMeta(
             id = info.id ?: "",
             title = info.title ?: info.fulltitle ?: "Untitled",
@@ -171,13 +170,13 @@ object Downloader {
         ensureReady()
         val request = YoutubeDLRequest(YtRequestBuilder.searchArgs(query))
         val response = YoutubeDL.getInstance().execute(request)
-        YtRequestBuilder.parseSearchLines(response.out().lines())
+        YtRequestBuilder.parseSearchLines(response.out.lines())
     }
 
     suspend fun updateYtDlp(context: Context): String = withContext(Dispatchers.IO) {
         ensureReady()
         val status = YoutubeDL.getInstance().updateYoutubeDL(context)
-        Engine.ytDlpVersion = runCatching { YoutubeDL.getInstance().versionName(context) }.getOrDefault("?")
+        Engine.ytDlpVersion = runCatching { YoutubeDL.getInstance().versionName(context) }.getOrNull() ?: "?"
         status.toString()
     }
 
@@ -209,7 +208,7 @@ object Downloader {
         val response = YoutubeDL.getInstance().execute(request, processId) { progress, eta, line ->
             onProgress(progress ?: 0f, eta ?: -1L, line ?: "")
         }
-        response.out()
+        response.out
     }
 
     fun cancel(processId: String): Boolean =

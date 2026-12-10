@@ -123,7 +123,7 @@ fun MiniPlayer(onClick: () -> Unit) {
                             else -> ""
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { PlayerRepo.togglePlay() }) {
@@ -189,7 +189,7 @@ fun PlayerScreen(
                 Text(
                     "${state.index + 1} / ${state.count}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -343,7 +343,7 @@ fun PlayerScreen(
                         else -> Text(
                             "No lyrics found for this track on LRCLib.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

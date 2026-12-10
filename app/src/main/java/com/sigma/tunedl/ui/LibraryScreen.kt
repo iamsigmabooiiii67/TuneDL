@@ -119,7 +119,7 @@ fun LibraryScreen(
                 Text(
                     text = "${items.size} files · ${formatBytes(totalSize)} · ${saveLocationLabel(settings)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = { refreshKey++ }) {
@@ -200,7 +200,7 @@ fun LibraryScreen(
                                     if (item.isVideo) "VIDEO" else "AUDIO",
                                 ).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         TextButton(onClick = { playFrom(item) }) {

@@ -252,7 +252,7 @@ fun DownloadScreen(
         } else if (engineState == EngineState.ERROR) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("yt-dlp engine failed to start", fontWeight = FontWeight.Bold, color = MaterialTheme.typography.colorScheme.error)
+                    Text("yt-dlp engine failed to start", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     Text(Engine.errorMessage ?: "Unknown error", style = MaterialTheme.typography.bodySmall)
                     Text("Restart the app. If it persists, reinstall.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -312,8 +312,8 @@ fun DownloadScreen(
 
         actionError?.let { err ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Error, contentDescription = null, tint = MaterialTheme.typography.colorScheme.error)
-                Text(err, color = MaterialTheme.typography.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Icon(Icons.Filled.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
@@ -334,7 +334,7 @@ fun DownloadScreen(
         Text(
             text = "→ ${saveLocationLabel(settings)}",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         if (hits.isNotEmpty()) {
@@ -366,7 +366,7 @@ fun DownloadScreen(
                             currentMeta.durationSec?.let { formatDuration(it.toLong()) },
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -439,7 +439,7 @@ fun DownloadScreen(
                         Text(
                             "♪ Lyrics attached — will save sidecar if enabled in Settings.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.typography.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
 
@@ -469,7 +469,7 @@ fun DownloadScreen(
                     Text(
                         text = "Thumbnail + metadata are embedded in the file.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -550,7 +550,7 @@ private fun PresetRow(
         RadioButton(selected = selected, onClick = { onClick() })
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -588,7 +588,7 @@ private fun FormatList(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("${fmt.id} · ${fmt.label()}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         fmt.fileSizeApprox?.takeIf { it > 0 }?.let { size ->
-                            Text("≈ ${formatBytes(size)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+                            Text("≈ ${formatBytes(size)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -618,9 +618,9 @@ private fun SearchHitRow(hit: SearchHit, onClick: () -> Unit) {
                 Text(
                     text = listOfNotNull(hit.channel, hit.durationSec?.let { formatDuration(it) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text("Tap to load formats", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.primary)
+                Text("Tap to load formats", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -644,7 +644,7 @@ private fun QueueItemCard(
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(item.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(item.presetLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+                    Text(item.presetLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 when (item.state) {
                     DownloadState.QUEUED, DownloadState.DOWNLOADING, DownloadState.PROCESSING -> {
@@ -668,12 +668,12 @@ private fun QueueItemCard(
                 Text(
                     text = listOfNotNull(
                         item.state.name.lowercase().replaceFirstChar { it.titlecase() },
-                        if (pct > 0f) "${pct.toInt()}%",
+                        if (pct > 0f) "${pct.toInt()}%" else null,
                         item.etaSec?.let { "ETA ${it}s" },
                         item.line.takeIf { it.isNotBlank() && item.state != DownloadState.PROCESSING },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -681,7 +681,7 @@ private fun QueueItemCard(
             when (item.state) {
                 DownloadState.DONE -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Saved ✓", color = MaterialTheme.typography.colorScheme.primary, modifier = Modifier.weight(1f))
+                        Text("Saved ✓", color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                         if (item.savedUris.isNotEmpty()) {
                             TextButton(onClick = onPlay) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -692,7 +692,7 @@ private fun QueueItemCard(
                 }
                 DownloadState.ERROR -> Text(
                     item.error ?: "Failed",
-                    color = MaterialTheme.typography.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 DownloadState.CANCELLED -> Text("Cancelled", style = MaterialTheme.typography.bodySmall)

@@ -45,7 +45,7 @@ object PlayerRepo {
                 override fun onIsPlayingChanged(isPlaying: Boolean) = snapshot()
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = snapshot()
                 override fun onRepeatModeChanged(repeatMode: Int) = snapshot()
-                override fun onShuffleModeChanged(shuffleModeEnabled: Boolean) = snapshot()
+                override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = snapshot()
             })
             snapshot()
             pendingItems?.let { items ->
@@ -74,10 +74,10 @@ object PlayerRepo {
             val builder = MediaItem.Builder()
                 .setUri(Uri.parse(item.uriString))
                 .setMediaId(item.uriString)
+                .setMimeType(item.mimeType)
             val meta = MediaMetadata.Builder()
                 .setTitle(item.title.ifBlank { item.displayName })
                 .setDisplayTitle(item.title.ifBlank { item.displayName })
-                .setMimeType(item.mimeType)
             item.artworkUriString?.let { meta.setArtworkUri(Uri.parse(it)) }
             builder.setMediaMetadata(meta.build())
             builder.build()
@@ -159,7 +159,7 @@ object PlayerRepo {
         val item = controller.currentMediaItem
         val metadata = item?.mediaMetadata
         val uriString = item?.localConfiguration?.uri?.toString()
-        val mime = metadata?.mimeType
+        val mime = item?.localConfiguration?.mimeType
         val isVideo = mime?.startsWith("video") == true ||
             (uriString != null && isVideoUri(uriString))
         uiState.value = PlayerUiState(

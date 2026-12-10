@@ -80,7 +80,7 @@ private fun SwitchRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             description?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -102,7 +102,7 @@ private fun RadioRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             description?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -235,7 +235,7 @@ fun SettingsScreen(
                 Text(
                     "Files land in ${settings.saveRoot.mediaStoreRoot}/${sanitizeFolderName(folderText)}/",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -284,7 +284,7 @@ fun SettingsScreen(
             Text(
                 "Formats and extractors change upstream often. Update when a site stops working.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = {
@@ -334,7 +334,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(4.dp))
-            Text("Version 1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.typography.colorScheme.onSurfaceVariant)
+            Text("Version 1.0.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Spacer(Modifier.height(16.dp))

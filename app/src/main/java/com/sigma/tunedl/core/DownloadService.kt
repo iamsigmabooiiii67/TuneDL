@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
@@ -141,7 +142,7 @@ class DownloadService : Service() {
     }
 
     private suspend fun processQueue() {
-        while (isActive) {
+        while (currentCoroutineContext().isActive) {
             val next = DownloadManager.items.value.firstOrNull { it.state == DownloadState.QUEUED }
             if (next == null) {
                 stopForeground(STOP_FOREGROUND_REMOVE)

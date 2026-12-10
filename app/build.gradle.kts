@@ -102,6 +102,7 @@ dependencies {
     // Integrated audio/video player with media-session notification controls
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 
     // Real yt-dlp (python) + ffmpeg bundled per ABI
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")

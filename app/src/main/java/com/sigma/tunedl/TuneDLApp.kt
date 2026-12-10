@@ -25,7 +25,7 @@ class TuneDLApp : Application() {
                 runCatching { FFmpeg.getInstance().init(this@TuneDLApp) }
                 Engine.ytDlpVersion = runCatching {
                     YoutubeDL.getInstance().versionName(this@TuneDLApp)
-                }.getOrDefault("?")
+                }.getOrNull() ?: "?"
                 Engine.state.value = EngineState.READY
             } catch (e: Exception) {
                 Engine.errorMessage = e.message ?: e.javaClass.simpleName

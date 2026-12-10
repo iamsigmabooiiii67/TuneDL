@@ -159,7 +159,7 @@ fun LyricsSheetContent(
         Text(
             text = listOfNotNull(artist, track).joinToString(" — "),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -215,7 +215,7 @@ fun LyricsSheetContent(
                                 if (hit.lyrics == null) "no lyrics" else if (hit.isSynced) "synced" else "plain",
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (index < hits.lastIndex) HorizontalDivider()
@@ -249,7 +249,7 @@ fun LyricsSheetContent(
                 Text(loading ?: "")
             }
         }
-        error?.let { Text(it, color = MaterialTheme.typography.colorScheme.error) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         val lyrics = lyricsText
         if (lyrics != null) {
@@ -265,7 +265,7 @@ fun LyricsSheetContent(
                     Text(
                         text = "synced .lrc",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.typography.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -294,7 +294,7 @@ fun LyricsSheetContent(
         Text(
             text = "Tip: enable “Save lyrics file” in Settings and the text is saved next to the track as .lrc/.txt.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.typography.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
     }
