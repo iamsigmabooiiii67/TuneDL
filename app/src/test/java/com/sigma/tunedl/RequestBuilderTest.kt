@@ -30,11 +30,15 @@ class RequestBuilderTest {
     )
 
     @Test
-    fun opusCopyDownloadsBestNativeAudioWithoutReencode() {
+    fun opusPresetRemuxesToOpusContainer() {
+        // audio/webm is rejected by Samsung MediaStore ("Unsupported MIME
+        // type audio/webm"), so the opus preset remuxes to .opus instead of
+        // copying the raw webm stream.
         val args = YtRequestBuilder.downloadArgs(spec(), "/tmp/%(title)s.%(ext)s")
-        assertTrue(args.contains("-f"))
-        assertTrue(args.contains("ba[ext=webm]/bestaudio/best"))
-        assertFalse(args.contains("-x"))
+        assertTrue(args.contains("-x"))
+        assertEquals("opus", args[args.indexOf("--audio-format") + 1])
+        assertEquals("0", args[args.indexOf("--audio-quality") + 1])
+        assertEquals("bestaudio/best", args[args.indexOf("-f") + 1])
         assertTrue(args.contains("--embed-thumbnail"))
         assertTrue(args.contains("--no-playlist"))
         assertTrue(args.contains("--force-overwrites"))

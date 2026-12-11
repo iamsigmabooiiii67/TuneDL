@@ -1,6 +1,7 @@
 package com.sigma.tunedl.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -203,6 +204,16 @@ fun DownloadScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { /* result only affects library visibility on some OEMs */ }
 
+    val treeLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+            onUpdateSettings { it.copy(saveRoot = SaveRoot.CUSTOM, customTreeUri = uri.toString()) }
+        }
+    }
+
     fun enqueueCurrent() {
         val current = meta ?: return
         val url = current.webpageUrl?.takeIf { it.isNotBlank() } ?: input.trim()
@@ -342,7 +353,12 @@ fun DownloadScreen(
             SaveRoot.entries.forEach { root ->
                 FilterChip(
                     selected = settings.saveRoot == root,
-                    onClick = { onUpdateSettings { it.copy(saveRoot = root) } },
+                    onClick = {
+                        onUpdateSettings { it.copy(saveRoot = root) }
+                        if (root == SaveRoot.CUSTOM && settings.customTreeUri == null) {
+                            treeLauncher.launch(null)
+                        }
+                    },
                     label = { Text(root.label) },
                     leadingIcon = if (root == SaveRoot.CUSTOM) {
                         { Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp)) }

@@ -98,21 +98,46 @@ object LibraryStore {
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = context.contentResolver.insert(collection, values)
-            ?: throw IllegalStateException(
-                "MediaStore insert failed (collection=$collection mime=$mime path=$relativePath)"
-            )
-        try {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            } ?: error("no output stream")
-        } catch (e: Exception) {
-            runCatching { context.contentResolver.delete(uri, null, null) }
-            throw e
+        // Some OEM MediaStore implementations reject certain mime types in
+        // the Audio/Video collections (e.g. Samsung: "Unsupported MIME type
+        // audio/webm"). Fall back to the Downloads collection, which accepts
+        // any mime as owner, before giving up.
+        val attempts = mutableListOf<Pair<Uri, String>>()
+        attempts += collection to mime
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            collection != MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        ) {
+            attempts += MediaStore.Downloads.EXTERNAL_CONTENT_URI to mime
         }
-        val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-        context.contentResolver.update(uri, done, null, null)
-        return uri
+        if (!isVideo) {
+            attempts += MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "audio/ogg"
+        }
+        var lastError: Exception? = null
+        for ((attemptCollection, attemptMime) in attempts) {
+            values.put(MediaStore.MediaColumns.MIME_TYPE, attemptMime)
+            val uri = try {
+                context.contentResolver.insert(attemptCollection, values)
+            } catch (e: IllegalArgumentException) {
+                lastError = e
+                continue
+            }
+            if (uri == null) continue
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                } ?: error("no output stream")
+                val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                context.contentResolver.update(uri, done, null, null)
+                return uri
+            } catch (e: Exception) {
+                lastError = e
+                runCatching { context.contentResolver.delete(uri, null, null) }
+            }
+        }
+        throw IllegalStateException(
+            "MediaStore insert failed (collection=$collection mime=$mime path=$relativePath)",
+            lastError,
+        )
     }
 
     /** Saves a .lrc/.txt sidecar next to where the track lands. */

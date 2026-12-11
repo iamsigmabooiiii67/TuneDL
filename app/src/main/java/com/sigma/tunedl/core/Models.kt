@@ -20,8 +20,8 @@ enum class AudioPreset(
 ) {
     OPUS_BEST(
         "Opus · best, no conversion",
-        "Original opus/webm stream, nothing re-encoded",
-        null, null
+        "Best native opus stream, remuxed to .opus container",
+        "opus", "0"
     ),
     MP3_320(
         "MP3 · 320 kbps",
