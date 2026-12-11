@@ -144,6 +144,30 @@ class RequestBuilderTest {
     }
 
     @Test
+    fun lrcParsesTimestampsAndFindsActiveLine() {
+        val lrc = """
+            [00:12.50]First line
+            [00:15.00]Second line
+            [01:05.5]Third line
+            plain text without timestamp
+            [00:20.000]
+        """.trimIndent()
+        val lines = LyricsRepo.parseLrc(lrc)
+        assertEquals(4, lines.size)
+        assertEquals(12_500L, lines[0].timeMs)
+        assertEquals("Third line", lines[2].text)
+        assertEquals(-1, LyricsRepo.activeLrcIndex(lines, 0))
+        assertEquals(0, LyricsRepo.activeLrcIndex(lines, 13_000))
+        assertEquals(1, LyricsRepo.activeLrcIndex(lines, 19_999))
+        assertEquals(3, LyricsRepo.activeLrcIndex(lines, 66_000))
+    }
+
+    @Test
+    fun lrcParsePlainTextIsEmpty() {
+        assertTrue(LyricsRepo.parseLrc("just lyrics\nno timestamps").isEmpty())
+    }
+
+    @Test
     fun htmlStripKeepsLyricsText() {
         val html = """
             <html><head><style>.x{color:red}</style><script>bad()</script></head>

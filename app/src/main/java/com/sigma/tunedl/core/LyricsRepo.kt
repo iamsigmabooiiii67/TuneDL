@@ -16,9 +16,39 @@ import java.util.zip.GZIPInputStream
  *  - any public URL the user pastes (HTML stripped to text)
  *  - YouTube captions via yt-dlp (fallback, in Downloader.fetchCaptions)
  */
+data class LrcLine(val timeMs: Long, val text: String)
+
 object LyricsRepo {
 
     private const val UA = "TuneDL/1.0 (Android; +https://lrclib.net)"
+
+    private val lrcTimestamp = Regex("""\[(\d+):(\d+)(?:\.(\d{1,3}))?\]""")
+
+    /** Parses [mm:ss.xx] timestamps. Returns empty when the text has none. */
+    fun parseLrc(text: String): List<LrcLine> {
+        val out = mutableListOf<LrcLine>()
+        for (rawLine in text.lines()) {
+            val matches = lrcTimestamp.findAll(rawLine).toList()
+            if (matches.isEmpty()) continue
+            val lyric = lrcTimestamp.replace(rawLine, "").trim()
+            for (m in matches) {
+                val minutes = m.groupValues[1].toLongOrNull() ?: continue
+                val seconds = m.groupValues[2].toLongOrNull() ?: continue
+                val millis = m.groupValues[3].padEnd(3, '0').toLongOrNull() ?: 0L
+                out += LrcLine(timeMs = minutes * 60_000 + seconds * 1000 + millis, text = lyric)
+            }
+        }
+        return out.sortedBy { it.timeMs }
+    }
+
+    /** Index of the line active at [positionMs], or -1 before the first line. */
+    fun activeLrcIndex(lines: List<LrcLine>, positionMs: Long): Int {
+        var index = -1
+        for ((i, line) in lines.withIndex()) {
+            if (line.timeMs <= positionMs) index = i else break
+        }
+        return index
+    }
 
     suspend fun searchLrcLib(query: String): List<LrcHit> = withContext(Dispatchers.IO) {
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")

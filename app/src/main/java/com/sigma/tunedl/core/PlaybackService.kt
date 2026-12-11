@@ -66,6 +66,7 @@ data class PlayerUiState(
     val count: Int = 0,
     val shuffle: Boolean = false,
     val repeatMode: Int = 0,
+    val error: String? = null,
 ) {
     val repeatLabel: String
         get() = when (repeatMode) {

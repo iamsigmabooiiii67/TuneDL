@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -31,6 +32,7 @@ object PlayerRepo {
     private var pendingItems: List<LibraryItem>? = null
     private var pendingIndex: Int = 0
     private var pollingStarted = false
+    @Volatile private var lastError: String? = null
 
     fun init(context: Context) {
         if (controllerFlow.value != null) return
@@ -41,9 +43,19 @@ object PlayerRepo {
             val controller = runCatching { future.get() }.getOrNull() ?: return@addListener
             controllerFlow.value = controller
             controller.addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) = snapshot()
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) lastError = null
+                    snapshot()
+                }
                 override fun onIsPlayingChanged(isPlaying: Boolean) = snapshot()
-                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = snapshot()
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    lastError = null
+                    snapshot()
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    lastError = error.message ?: "Playback failed"
+                    snapshot()
+                }
                 override fun onRepeatModeChanged(repeatMode: Int) = snapshot()
                 override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = snapshot()
             })
@@ -160,8 +172,10 @@ object PlayerRepo {
         val metadata = item?.mediaMetadata
         val uriString = item?.localConfiguration?.uri?.toString()
         val mime = item?.localConfiguration?.mimeType
-        val isVideo = mime?.startsWith("video") == true ||
-            (uriString != null && isVideoUri(uriString))
+        // Trust the actual video track size over mime guesses: audio-only
+        // webm files are often classified video/webm by extension.
+        val isVideo = controller.videoSize.width > 0 ||
+            (mime?.startsWith("video") == true && uriString != null && !hasWebmAudioHint(uriString))
         uiState.value = PlayerUiState(
             connected = true,
             hasItem = item != null,
@@ -171,7 +185,7 @@ object PlayerRepo {
             uriString = uriString,
             artworkUriString = metadata?.artworkUri?.toString(),
             speed = controller.playbackParameters.speed,
-            isVideo = isVideo || (metadata?.mediaType == MediaMetadata.MEDIA_TYPE_VIDEO),
+            isVideo = isVideo || (controller.videoSize.width > 0),
             isPlaying = controller.isPlaying,
             isBuffering = controller.playbackState == Player.STATE_BUFFERING,
             positionMs = controller.currentPosition.coerceAtLeast(0),
@@ -180,6 +194,7 @@ object PlayerRepo {
             count = controller.mediaItemCount,
             shuffle = controller.shuffleModeEnabled,
             repeatMode = controller.repeatMode,
+            error = lastError,
         )
     }
 
@@ -187,6 +202,10 @@ object PlayerRepo {
         val lower = uri.lowercase()
         return lower.contains("/video/") || lower.contains("video")
     }
+
+    /** Audio-only webm (opus) has no video track; don't show a video surface for it. */
+    private fun hasWebmAudioHint(uri: String): Boolean =
+        uri.lowercase().substringAfterLast('.').startsWith("webm")
 
     /** Keeps the UI thread warm after process death; connection rebuilds lazily. */
     suspend fun ensureConnected(context: Context) = withContext(Dispatchers.Main) {

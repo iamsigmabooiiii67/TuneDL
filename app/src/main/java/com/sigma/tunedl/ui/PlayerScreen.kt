@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,13 +57,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.sigma.tunedl.core.AppSettings
+import com.sigma.tunedl.core.LrcLine
 import com.sigma.tunedl.core.LyricsRepo
 import com.sigma.tunedl.core.PlayerRepo
 import com.sigma.tunedl.core.formatDuration
@@ -69,8 +75,20 @@ import kotlinx.coroutines.launch
 fun cleanTrackTitle(title: String): String {
     var t = title.trim()
     t = t.replace(Regex("\\s*\\[[A-Za-z0-9_-]{6,}\\]\\s*$"), "")
+    // Drop director/video suffixes and parentheticals that wreck lyrics search,
+    // e.g. "Song (Exclusive Music Video) II Dir. Someone" -> "Song".
+    t = t.replace(Regex("\\s+II\\s+Dir\\..*$"), "")
+    t = t.replace(Regex("\\s+Dir\\..*$"), "")
+    t = t.replace(Regex("\\s*\\([^)]*\\)"), "")
+    t = t.replace(Regex("\\s{2,}"), " ")
     t = t.substringBeforeLast('.', t)
     return t.trim().ifBlank { title }
+}
+
+fun splitArtistTitle(cleanTitle: String): Pair<String?, String> {
+    val parts = cleanTitle.split(" - ", limit = 2)
+    return if (parts.size == 2) parts[0].trim() to parts[1].trim()
+    else null to cleanTitle
 }
 
 @Composable
@@ -149,6 +167,52 @@ fun MiniPlayer(onClick: () -> Unit) {
 }
 
 @Composable
+private fun SyncedLyricsList(lines: List<LrcLine>, positionMs: Long) {
+    val active = LyricsRepo.activeLrcIndex(lines, positionMs)
+    val listState = rememberLazyListState()
+    LaunchedEffect(active) {
+        if (active >= 0) listState.animateScrollToItem(active)
+    }
+    Column {
+        Text(
+            text = "Synced lyrics — tap a line to jump",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp),
+        ) {
+            itemsIndexed(lines, key = { index, _ -> index }) { index, line ->
+                val isActive = index == active
+                Text(
+                    text = line.text.ifBlank { "•" },
+                    textAlign = TextAlign.Center,
+                    style = if (isActive) {
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 28.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 17.sp,
+                            lineHeight = 26.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { PlayerRepo.seekTo(line.timeMs) }
+                        .padding(horizontal = 16.dp, vertical = if (line.text.isBlank()) 2.dp else 7.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun PlayerScreen(
     settings: AppSettings,
     onClose: () -> Unit,
@@ -166,8 +230,9 @@ fun PlayerScreen(
         playerLyrics = null
         if (!settings.autoLyricsInPlayer || state.uriString == null || state.title.isBlank()) return@LaunchedEffect
         lyricsLoading = true
+        val (artist, track) = splitArtistTitle(cleanTrackTitle(state.title))
         val hit = runCatching {
-            LyricsRepo.bestFor(cleanTrackTitle(state.title), null)
+            LyricsRepo.bestFor(track, artist)
         }.getOrNull()
         playerLyrics = hit?.lyrics
         lyricsLoading = false
@@ -250,6 +315,17 @@ fun PlayerScreen(
 
         if (state.isBuffering) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
+        state.error?.let { err ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Playback error: $err",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
 
         val duration = state.durationMs.coerceAtLeast(0L)
@@ -335,10 +411,25 @@ fun PlayerScreen(
                             CircularProgressIndicator(modifier = Modifier.size(18.dp))
                             Text("Searching LRCLib…", style = MaterialTheme.typography.bodySmall)
                         }
-                        playerLyrics != null -> Box(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())
-                        ) {
-                            Text(playerLyrics ?: "", style = MaterialTheme.typography.bodyMedium)
+                        playerLyrics != null -> {
+                            val lyricsValue = playerLyrics!!
+                            val syncedLines = remember(lyricsValue) { LyricsRepo.parseLrc(lyricsValue) }
+                            if (syncedLines.isNotEmpty()) {
+                                SyncedLyricsList(lines = syncedLines, positionMs = state.positionMs)
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())
+                                ) {
+                                    Text(
+                                        text = lyricsValue,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontSize = 17.sp,
+                                            lineHeight = 29.sp,
+                                        ),
+                                        modifier = Modifier.padding(4.dp),
+                                    )
+                                }
+                            }
                         }
                         else -> Text(
                             "No lyrics found for this track on LRCLib.",
